@@ -10,6 +10,7 @@ import HomePage from "./Pages/HomePage";
 import TechnicianPage from "./Pages/TechnicianPage";
 import { useEffect } from "react";
 import TabHolder from "./Pages/Tabholder";
+import PlannerWOPage from "./Pages/PlannerWOPage";
 
 export default function App() {
   const { state, parseURL } = useNavContext();
@@ -26,9 +27,11 @@ export default function App() {
         return <AdminPage />;
       case "planner":
         return <PlannerPage />;
+      case "plannerWO":
+        return <PlannerWOPage />;
       case "qc":
         return <QualityControlPage />;
-      case "assembly":
+      case "tech":
         return <TechnicianPage />;
       default:
         return <NotFoundPage />;
