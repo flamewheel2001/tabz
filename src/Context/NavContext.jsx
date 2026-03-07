@@ -1,10 +1,17 @@
 import { createContext, useContext, useReducer } from "react";
 import useFullContext from "./Context";
+import { Pagez } from "../Models/model";
 
 const initialState = {
   isLoading: false,
   path: "",
   params: "",
+  Tabs: {
+    0: { path: "/", label: "Home", params: {}, cached: true, data: null },
+    1: { path: "admin", label: "Admin", params: {}, cached: false, data: null },
+    TabOrder: [0, 1],
+    CurrentTab: 0,
+  },
 };
 
 export const NavContext = createContext();
@@ -16,6 +23,15 @@ function reducer(state, action) {
         path: action.payload.path,
         params: action.payload.params,
       };
+
+    case "setTabs":
+      return { ...state, Tabs: { ...state.Tabs, ...action.payload } };
+
+    case "setCurrentTab":
+      return { ...state, Tabs: { ...state.Tabs, CurrentTab: action.payload } };
+
+    case "setTabOrder":
+      return { ...state, Tabs: { ...state.Tabs, TabOrder: action.payload } };
 
     default:
       console.error(`Invalid Navigation Reducer Action Type: ${action.type}`);
@@ -36,8 +52,8 @@ export function NavContextProvider({ children }) {
     const params = Object.fromEntries(new URLSearchParams(url.search));
     const path = Object.keys(params).length === 0 ? "/" : params.page;
 
-    if (fullContextState.Tabs[fullContextState.Tabs.CurrentTab].path !== path) {
-      let swapTab = Object.entries(fullContextState.Tabs)
+    if (state.Tabs[state.Tabs.CurrentTab].path !== path) {
+      let swapTab = Object.entries(state.Tabs)
         .map(([key, value]) => {
           if (value?.path === path) {
             return [key, value];
@@ -47,28 +63,36 @@ export function NavContextProvider({ children }) {
           if (el) {
             return el;
           }
-        })[0][0];
+        })?.[0]?.[0];
 
-      if (swapTab) {
-        fullContextDispatch({
+      console.log({ swapTab, path });
+      if (swapTab !== undefined) {
+        dispatch({
           type: "setCurrentTab",
           payload: parseInt(swapTab),
         });
       } else {
-        fullContextDispatch({ type: "setTabs", payload: {} });
-        fullContextDispatch({ type: "setTabOrder", payload: {} });
-        fullContextDispatch({ type: "setCurrentTab", payload: {} });
+        if (Pagez.includes(params.page?.toLowerCase())) {
+          addNewTab(
+            path,
+            params,
+            path.slice(0, 1).toLocaleUpperCase() + path.slice(1),
+            false,
+            null,
+          );
+        } else {
+          navigate("/");
+        }
       }
 
       console.log({
-        currentTab: fullContextState.Tabs.CurrentTab,
-        //fullContextState.Tabs[fullContextState.Tabs.CurrentTab].path,
+        currentTab: state.Tabs.CurrentTab,
+        //state.Tabs[state.Tabs.CurrentTab].path,
         newestPath: path,
         swapTab,
       });
     }
 
-    console.log({ url, path, params, fullContextState, fullContextDispatch });
     dispatch({ type: "setNavigation", payload: { path, params } });
   }
 
@@ -83,6 +107,81 @@ export function NavContextProvider({ children }) {
     }
   }
 
+  function addNewTab(
+    path = "",
+    params = {},
+    label = "",
+    cached = false,
+    data = null,
+  ) {
+    let newTab = {
+      path: path,
+      params: params,
+      label: label,
+      cached: cached,
+      data: data,
+    };
+
+    let tabNumbaz = Object.keys(state.Tabs).filter((el) => {
+      if (Number.isNaN(parseInt(el)) === false) {
+        return el;
+      }
+    });
+    tabNumbaz =
+      parseInt(
+        tabNumbaz.sort((a, b) => {
+          return b - a;
+        })[0],
+      ) + 1;
+
+    let newTabOrder = [...state.Tabs.TabOrder];
+    newTabOrder.push(tabNumbaz);
+
+    console.log({
+      type: "setTabs",
+      payload: {
+        [tabNumbaz]: newTab,
+        CurrentTab: tabNumbaz,
+        TabOrder: newTabOrder,
+      },
+    });
+
+    dispatch({
+      type: "setTabs",
+      payload: {
+        [tabNumbaz]: newTab,
+        CurrentTab: tabNumbaz,
+        TabOrder: newTabOrder,
+      },
+    });
+  }
+
+  function closeTab(tabNumber) {
+    console.log({ closeTab: tabNumber });
+    if (state.Tabs.CurrentTab === tabNumber) {
+      navigate(`${state.Tabs[0].path}`);
+      dispatch({
+        type: "setTabOrder",
+        payload: state.Tabs.TabOrder.filter((toBeFiltered) => {
+          if (toBeFiltered !== tabNumber) {
+            return tabNumber;
+          }
+        }),
+      });
+      delete state.Tabs[tabNumber];
+    } else {
+      delete state.Tabs[tabNumber];
+      dispatch({
+        type: "setTabOrder",
+        payload: state.Tabs.TabOrder.filter((toBeFiltered) => {
+          if (toBeFiltered !== tabNumber) {
+            return tabNumber;
+          }
+        }),
+      });
+    }
+  }
+
   return (
     <NavContext.Provider
       value={{
@@ -90,6 +189,8 @@ export function NavContextProvider({ children }) {
         dispatch,
         parseURL,
         navigate,
+        addNewTab,
+        closeTab,
       }}
     >
       {children}

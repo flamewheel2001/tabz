@@ -3,12 +3,7 @@ import { TabTemplateStruct } from "../Models/model";
 const initialState = {
   isLoading: false,
   currentPage: import.meta.env.PROD === false ? "closeCaption" : "init",
-  Tabs: {
-    0: { path: "/", label: "Home", cached: true, data: null },
-    1: { path: "admin", label: "Admin", cached: false, data: null },
-    TabOrder: [0, 1],
-    CurrentTab: 0,
-  },
+  User: { FirstName: "", LastName: "", Permissions: null },
 };
 const FullContext = createContext();
 //State updater
@@ -19,15 +14,6 @@ function reducer(state, action) {
 
     case "setCurrentPage":
       return { ...state, currentPage: action.payload };
-
-    case "setTabs":
-      return { ...state, Tabs: { ...state.Tabs, ...action.payload } };
-
-    case "setCurrentTab":
-      return { ...state, Tabs: { ...state.Tabs, CurrentTab: action.payload } };
-
-    case "setTabOrder":
-      return { ...state, Tabs: { ...state.Tabs, TabOrder: action.payload } };
 
     default:
       console.error(`Invalid Reducer Action Type: ${action.type}`);
@@ -40,35 +26,11 @@ export function FullContextProvider({ children }) {
     model.postConfig(state.GoWebSocket, state.Settings.config);
   }
 
-  function addNewTab(path = "", label = "", cached = false, data = null) {
-    let newTab = {
-      path: path,
-      label: label,
-      cached: cached,
-      data: data,
-    };
-
-    let tabNumbaz = Object.keys(state.Tabs).filter((el) => {
-      if (Number.isNaN(parseInt(el)) === false) {
-        return el;
-      }
-    });
-    tabNumbaz =
-      parseInt(
-        tabNumbaz.sort((a, b) => {
-          return b - a;
-        })[0],
-      ) + 1;
-
-    console.log({ tabNumbaz });
-  }
-
   return (
     <FullContext.Provider
       value={{
         state,
         dispatch,
-        addNewTab,
       }}
     >
       {children}
